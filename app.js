@@ -15,6 +15,7 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 
+/* ================= FIREBASE INIT ================= */
 
 const firebaseConfig = {
   apiKey: "AIzaSyAeNtArqi7wOavhh7M8aVhoorE0Mm_AuVc",
@@ -30,12 +31,15 @@ const app = initializeApp(firebaseConfig);
 const rtdb = getDatabase(app);
 const auth = getAuth(app);
 
+/* ================= AUTH ================= */
+
 let uid = null;
 let username = null;
 let currentRoomId = null;
 let unsubscribeMessages = null;
 let roomsListenerActive = false;
 
+// Wait for auth state to be ready
 let authReady = false;
 
 onAuthStateChanged(auth, (user) => {
@@ -46,6 +50,7 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
+// Sign in anonymously on load
 try {
   const userCredential = await signInAnonymously(auth);
   uid = userCredential.user.uid;
@@ -56,6 +61,7 @@ try {
   document.getElementById("error").textContent = "Authentication failed. Please refresh.";
 }
 
+/* ================= DOM ================= */
 
 const sendBtn = document.getElementById("send");
 const usernameInput = document.getElementById("username");
@@ -91,7 +97,8 @@ let currentlyTyping = new Set();
 // Message reactions
 const EMOJI_OPTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎉'];
 
-// Helper Functions
+/* ================= HELPERS ================= */
+
 function showScreen(id) {
   document.querySelectorAll(".screen")
     .forEach(s => s.classList.remove("active"));
@@ -127,10 +134,12 @@ function formatTimestamp(timestamp) {
   if (hours < 24) return `${hours}h ago`;
   if (days < 7) return `${days}d ago`;
   
+  // Format as date for older messages
   const date = new Date(timestamp);
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+/* ================= INTEREST BUBBLES ================= */
 
 function renderInterestBubbles() {
   interestBubblesContainer.innerHTML = "";
@@ -190,7 +199,7 @@ interestInput.addEventListener("keydown", (e) => {
   }
 });
 
-// Interest bubble click handler
+// Interest bubble click handler (for remove button)
 interestBubblesContainer.addEventListener("click", (e) => {
   const button = e.target.closest("button");
   if (button) {
@@ -199,8 +208,8 @@ interestBubblesContainer.addEventListener("click", (e) => {
   }
 });
 
+/* ================= USER JOIN ================= */
 
-// Handling Join
 sendBtn.addEventListener("click", async () => {
   const name = usernameInput.value.trim();
   errorEl.textContent = "";
@@ -228,7 +237,8 @@ sendBtn.addEventListener("click", async () => {
     onDisconnect(userRef).remove();
 
     showScreen("screen-pairing");
-
+    
+    // Start listeners after ensuring auth is complete
     if (!roomsListenerActive) {
       startRoomListeners();
     }
@@ -238,8 +248,8 @@ sendBtn.addEventListener("click", async () => {
   }
 });
 
+/* ================= ROOMS LIST ================= */
 
-// Listing the existing rooms
 const roomsRef = ref(rtdb, "rooms");
 const membersRef = ref(rtdb, "roomMembers");
 
@@ -249,6 +259,7 @@ function startRoomListeners() {
   console.log("Starting room listeners...");
   roomsListenerActive = true;
 
+  // Listen to room members
   onValue(membersRef, (snap) => {
     liveMembers = snap.val() || {};
     console.log("Members updated:", liveMembers);
@@ -257,7 +268,7 @@ function startRoomListeners() {
     roomErrorEl.textContent = "Error loading room data: " + error.message;
   });
 
-
+  // Listen to rooms
   onValue(roomsRef, (snap) => {
     const rooms = snap.val() || {};
     console.log("Rooms updated:", rooms);
@@ -305,7 +316,8 @@ function renderRooms(rooms) {
   }
 }
 
-// Joining room
+/* ================= JOIN ROOM ================= */
+
 roomsContainer.addEventListener("click", async (e) => {
   if (!e.target.classList.contains("join-btn")) return;
   await joinRoom(e.target.dataset.room);
@@ -344,6 +356,7 @@ async function joinRoom(roomId) {
   }
 }
 
+/* ================= TYPING INDICATOR ================= */
 
 function listenToTyping(roomId) {
   const typingRef = ref(rtdb, `typing/${roomId}`);
@@ -399,6 +412,7 @@ async function setTyping(isTyping) {
   }
 }
 
+// Typing indicator on input
 messageInput.addEventListener("input", () => {
   if (!messageInput.value.trim()) {
     setTyping(false);
@@ -407,13 +421,16 @@ messageInput.addEventListener("input", () => {
   
   setTyping(true);
   
+  // Clear existing timeout
   clearTimeout(typingTimeout);
   
+  // Set timeout to clear typing status after 3 seconds of inactivity
   typingTimeout = setTimeout(() => {
     setTyping(false);
   }, 3000);
 });
 
+/* ================= MEMBERS LIST ================= */
 
 function listenToMembers(roomId) {
   const membersRef = ref(rtdb, `roomMembers/${roomId}`);
@@ -437,13 +454,14 @@ function renderMembers(members) {
     };
   });
 
-
+  // Sort: current user first, then alphabetically
   membersList.sort((a, b) => {
     if (a.isSelf) return -1;
     if (b.isSelf) return 1;
     return a.username.localeCompare(b.username);
   });
 
+  // Render to both desktop and mobile
   renderMembersToContainer(membersList, membersListDesktop);
   renderMembersToContainer(membersList, membersListMobile);
 }
@@ -474,6 +492,7 @@ function renderMembersToContainer(membersList, container) {
   });
 }
 
+// Mobile members modal handlers
 if (showMembersBtn) {
   showMembersBtn.addEventListener("click", () => {
     mobileMembersModal.classList.add("active");
@@ -486,6 +505,7 @@ if (closeMembersBtn) {
   });
 }
 
+// Close modal when clicking outside
 if (mobileMembersModal) {
   mobileMembersModal.addEventListener("click", (e) => {
     if (e.target === mobileMembersModal) {
@@ -494,7 +514,8 @@ if (mobileMembersModal) {
   });
 }
 
-// Creating room
+/* ================= CREATE ROOM ================= */
+
 createBtn.addEventListener("click", async () => {
   const name = document.getElementById("roomName").value.trim();
 
@@ -522,6 +543,7 @@ createBtn.addEventListener("click", async () => {
       active: true
     });
 
+    // Clear form
     document.getElementById("roomName").value = "";
     interestsArray = [];
     renderInterestBubbles();
@@ -533,8 +555,8 @@ createBtn.addEventListener("click", async () => {
   }
 });
 
+/* ================= LEAVE ROOM ================= */
 
-// Leaving room
 leaveBtn.addEventListener("click", leaveRoom);
 leaveBtnMobile.addEventListener("click", leaveRoom);
 
@@ -568,7 +590,8 @@ async function leaveRoom() {
   }
 }
 
-// Loading room data
+/* ================= ROOM META ================= */
+
 async function loadRoomMeta(roomId) {
   const snap = await get(ref(rtdb, `rooms/${roomId}`));
   if (!snap.exists()) return;
@@ -576,14 +599,17 @@ async function loadRoomMeta(roomId) {
   const room = snap.val();
   const interests = Object.values(room.interests).map(i => `#${i}`).join(" ");
 
+  // Mobile header
   document.getElementById("chat-room-name").textContent = room.name;
   document.getElementById("chat-room-interests").textContent = interests;
 
+  // Desktop sidebar
   document.getElementById("sidebar-room-name").textContent = room.name;
   document.getElementById("sidebar-room-interests").textContent = interests;
 }
 
-// Messages
+/* ================= MESSAGES ================= */
+
 sendMessageBtn.addEventListener("click", sendMessage);
 messageInput.addEventListener("keydown", e => {
   if (e.key === "Enter") sendMessage();
@@ -604,6 +630,7 @@ async function sendMessage() {
 
     messageInput.value = "";
     
+    // Clear typing indicator
     clearTimeout(typingTimeout);
     await setTyping(false);
   } catch (error) {
@@ -615,16 +642,19 @@ async function sendMessage() {
 function listenToMessages(roomId) {
   const messagesRef = ref(rtdb, `messages/${roomId}`);
 
+  // Listen for new messages
   unsubscribeMessages = onChildAdded(messagesRef, snap => {
     if (roomId !== currentRoomId) return;
     renderMessage(snap.val(), snap.key);
   });
   
+  // Listen for message updates (reactions)
   onValue(messagesRef, snap => {
     if (roomId !== currentRoomId) return;
     
     const messages = snap.val() || {};
-
+    
+    // Update reactions for existing messages
     Object.entries(messages).forEach(([msgId, msgData]) => {
       const msgElement = document.querySelector(`[data-message-id="${msgId}"]`);
       if (msgElement) {
@@ -638,6 +668,7 @@ function listenToMessages(roomId) {
         
         renderReactions(msgData.reactions || {}, reactionsContainer, msgId);
         
+        // Hide container if no reactions
         if (Object.keys(msgData.reactions || {}).length === 0) {
           reactionsContainer.remove();
         }
@@ -653,6 +684,7 @@ function renderMessage(msgData, msgId) {
   div.className = "message " + (msgData.uid === uid ? "self" : "other");
   div.dataset.messageId = msgId;
   
+  // Message header (username + timestamp)
   const headerDiv = document.createElement("div");
   headerDiv.className = "message-header";
   headerDiv.innerHTML = `
@@ -660,9 +692,11 @@ function renderMessage(msgData, msgId) {
     <span class="message-timestamp">${formatTimestamp(msgData.timestamp)}</span>
   `;
   
+  // Message text
   const textP = document.createElement("p");
   textP.textContent = msgData.text;
-
+  
+  // Message actions (emoji reaction button)
   const actionsDiv = document.createElement("div");
   actionsDiv.className = "message-actions";
   actionsDiv.innerHTML = `
@@ -678,6 +712,7 @@ function renderMessage(msgData, msgId) {
     </div>
   `;
   
+  // Reactions display
   const reactionsDiv = document.createElement("div");
   reactionsDiv.className = "message-reactions";
   renderReactions(msgData.reactions || {}, reactionsDiv, msgId);
@@ -693,15 +728,19 @@ function renderMessage(msgData, msgId) {
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
+/* ================= EMOJI REACTIONS ================= */
+
 function renderReactions(reactions, container, msgId) {
   container.innerHTML = "";
   
+  // Group reactions by emoji
   const grouped = {};
   Object.entries(reactions || {}).forEach(([userId, emoji]) => {
     if (!grouped[emoji]) grouped[emoji] = [];
     grouped[emoji].push(userId);
   });
   
+  // Render each reaction group
   Object.entries(grouped).forEach(([emoji, users]) => {
     const reactionDiv = document.createElement("div");
     reactionDiv.className = "reaction";
@@ -723,11 +762,14 @@ async function addReaction(msgId, emoji) {
   
   try {
     const reactionRef = ref(rtdb, `messages/${currentRoomId}/${msgId}/reactions/${uid}`);
-
+    
+    // Check if already reacted with this emoji
     const snap = await get(reactionRef);
     if (snap.exists() && snap.val() === emoji) {
+      // Remove reaction
       await set(reactionRef, null);
     } else {
+      // Add/change reaction
       await set(reactionRef, emoji);
     }
   } catch (error) {
@@ -748,7 +790,15 @@ document.getElementById("messages").addEventListener("click", async (e) => {
       if (p !== picker) p.classList.remove("active");
     });
     
+    const isOpening = !picker.classList.contains("active");
     picker.classList.toggle("active");
+    
+    // Toggle body class for backdrop on mobile
+    if (isOpening && window.innerWidth < 768) {
+      document.body.classList.add("emoji-picker-open");
+    } else {
+      document.body.classList.remove("emoji-picker-open");
+    }
     return;
   }
   
@@ -761,6 +811,7 @@ document.getElementById("messages").addEventListener("click", async (e) => {
     
     await addReaction(msgId, emoji);
     picker.classList.remove("active");
+    document.body.classList.remove("emoji-picker-open");
     return;
   }
   
@@ -778,5 +829,6 @@ document.getElementById("messages").addEventListener("click", async (e) => {
   const isPickerClick = e.target.closest(".emoji-picker") || e.target.closest(".add-reaction");
   if (!isPickerClick) {
     document.querySelectorAll(".emoji-picker").forEach(p => p.classList.remove("active"));
+    document.body.classList.remove("emoji-picker-open");
   }
 });

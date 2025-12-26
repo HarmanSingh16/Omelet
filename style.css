@@ -12,13 +12,18 @@ body {
   overflow: hidden;
   line-height: 1.6;
   height: 100vh;
+  height: 100dvh; /* Dynamic viewport height for mobile browsers */
+  position: fixed;
+  width: 100%;
 }
 
 /* ==================== SCREEN MANAGEMENT ==================== */
 .screen {
   display: none;
   height: 100vh;
+  height: 100dvh; /* Dynamic viewport height for mobile */
   width: 100%;
+  position: relative;
 }
 
 .screen.active {
@@ -408,6 +413,7 @@ input[type="text"]::placeholder {
 .chat-wrapper {
   display: flex;
   height: 100vh;
+  height: 100dvh; /* Dynamic viewport height for mobile */
   overflow: hidden;
 }
 
@@ -1010,11 +1016,23 @@ input[type="text"]::placeholder {
   .pairing-container {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
   }
 
   .pairing-left {
     border-right: none;
     border-bottom: 1px solid #202225;
+    max-height: 45vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pairing-right {
+    max-height: 55vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .pairing-left,
@@ -1029,6 +1047,7 @@ input[type="text"]::placeholder {
 
   .rooms-list {
     max-height: none;
+    height: auto;
   }
 
   /* Chat Screen */
@@ -1054,6 +1073,47 @@ input[type="text"]::placeholder {
 
   .emoji-picker-grid {
     grid-template-columns: repeat(5, 1fr);
+  }
+
+  /* Mobile emoji picker improvements */
+  .emoji-picker {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    max-width: 280px;
+    width: 90%;
+    z-index: 1001;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+
+  .message.other .emoji-picker {
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Add backdrop when emoji picker is open */
+  body.emoji-picker-open::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+  }
+
+  /* Make message actions always visible on mobile (no hover) */
+  .message-actions {
+    opacity: 0.7;
+  }
+
+  .action-btn {
+    font-size: 1.2rem;
+    padding: 6px 10px;
   }
 
   .message {
@@ -1185,4 +1245,31 @@ input:focus-visible {
 ::selection {
   background: #5865f2;
   color: #ffffff;
+}
+
+/* Mobile touch improvements */
+@media (max-width: 767px) {
+  /* Improve touch targets */
+  button {
+    min-height: 44px;
+  }
+
+  input[type="text"] {
+    font-size: 16px; /* Prevents iOS zoom on focus */
+  }
+
+  /* Smooth scrolling */
+  * {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Prevent pull-to-refresh */
+  body {
+    overscroll-behavior-y: contain;
+  }
+
+  /* Better tap highlights */
+  * {
+    -webkit-tap-highlight-color: rgba(88, 101, 242, 0.2);
+  }
 }
