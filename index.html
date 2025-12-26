@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Omelet - Anonymous Chat</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- USERNAME SCREEN -->
+  <div id="screen-username" class="screen active">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div class="logo">
+          <h1>Omelet</h1>
+        </div>
+        <p class="tagline">
+          Talk to strangers anonymously. No accounts. No history.
+        </p>
+
+        <div class="form-group">
+          <label for="username">Choose a nickname</label>
+          <input id="username" type="text" placeholder="Enter 3-16 characters" maxlength="16">
+          <p id="error" class="error"></p>
+        </div>
+
+        <button id="send" class="btn-primary">Continue</button>
+
+        <p class="disclaimer">
+          By continuing, you agree to chat respectfully.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOM DISCOVERY / CREATION SCREEN -->
+  <div id="screen-pairing" class="screen">
+    <div class="pairing-container">
+      
+      <!-- Left Side: Create Room -->
+      <div class="pairing-left">
+        <div class="create-room-section">
+          <h2>Create a Room</h2>
+          <p class="section-description">Start your own conversation space</p>
+
+          <div class="form-group">
+            <label for="roomName">Room Name</label>
+            <input id="roomName" type="text" placeholder="e.g., Gaming Lounge" maxlength="30">
+          </div>
+
+          <div class="form-group">
+            <label for="interests">Interests (up to 3)</label>
+            <div id="interestBubbles" class="interest-bubbles"></div>
+            <input id="interestInput" type="text" placeholder="Type and press Enter" maxlength="20">
+            <small>Press Enter to add each interest (lowercase letters only)</small>
+          </div>
+
+          <button id="createRoom" class="btn-success">Create Room</button>
+          <p id="roomError" class="error"></p>
+        </div>
+      </div>
+
+      <!-- Right Side: Live Rooms -->
+      <div class="pairing-right">
+        <div class="live-rooms-section">
+          <div class="section-header">
+            <h2>Live Rooms</h2>
+            <p class="section-description">Join an existing conversation</p>
+          </div>
+
+          <div id="rooms" class="rooms-list">
+            <!-- Room cards will be injected here -->
+            <div class="empty-state">
+              <p>Loading rooms...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CHAT SCREEN -->
+  <div id="screen-chat" class="screen">
+    <div class="chat-wrapper">
+
+      <!-- Chat Sidebar (Desktop only) -->
+      <aside class="chat-sidebar">
+        <div class="sidebar-header">
+          <h3>Omelet</h3>
+        </div>
+        <div class="room-info">
+          <div class="room-name-badge">
+            <span id="sidebar-room-name"></span>
+          </div>
+          <div class="room-interests-badge">
+            <span id="sidebar-room-interests"></span>
+          </div>
+          
+          <!-- Members List -->
+          <div class="members-section">
+            <h4 class="members-title">Members</h4>
+            <div id="membersList" class="members-list">
+              <!-- Members will be injected here -->
+            </div>
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <button id="leaveRoom" class="btn-danger">Leave Room</button>
+        </div>
+      </aside>
+
+      <!-- Main Chat Area -->
+      <main class="chat-main">
+        
+        <!-- Mobile Header -->
+        <div class="chat-header-mobile">
+          <div class="header-info">
+            <h3 id="chat-room-name"></h3>
+            <p id="chat-room-interests"></p>
+          </div>
+          <div class="header-actions">
+            <button id="showMembersBtn" class="btn-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </button>
+            <button id="leaveRoomMobile" class="btn-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Members Modal -->
+        <div id="mobileMembersModal" class="mobile-members-modal">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h3>Members</h3>
+              <button id="closeMembersBtn" class="btn-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <div id="membersListMobile" class="members-list">
+              <!-- Members will be injected here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages Container -->
+        <div id="messages" class="chat-messages">
+          <!-- Messages will be injected here -->
+        </div>
+
+        <!-- Typing Indicator -->
+        <div id="typingIndicator" class="typing-indicator">
+          <div class="typing-indicator-content">
+            <div class="typing-dots">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <span id="typingText" class="typing-text"></span>
+          </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input">
+          <input id="messageInput" type="text" placeholder="Type a message..." maxlength="500" />
+          <button id="sendMessage" class="btn-send">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+            <span>Send</span>
+          </button>
+        </div>
+
+      </main>
+
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+
+</body>
+
+</html>
